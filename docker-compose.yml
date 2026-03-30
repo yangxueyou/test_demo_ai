@@ -1,0 +1,23 @@
+# LangGraph 检查点用 PostgreSQL（与 agent_langchain_demo.py 中 POSTGRES_URI 对应）
+# 启动：docker compose up -d
+# 本机端口 5442 -> 容器内 5432，避免与本机已有 PostgreSQL 默认 5432 冲突
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: my-first-agent-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5442:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - langgraph_checkpoint_data:/var/lib/postgresql/data
+
+volumes:
+  langgraph_checkpoint_data:

@@ -1,0 +1,12 @@
+# LangChain Agent（与 agent_langchain_demo 一致）
+langchain>=1.0
+langchain-openai
+langchain-core
+langgraph
+langgraph-checkpoint-postgres
+psycopg[binary,pool]
+python-dotenv
+
+# Web
+fastapi>=0.115
+uvicorn[standard]>=0.32

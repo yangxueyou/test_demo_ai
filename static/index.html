@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>旅行规划助手</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a222d;
+      --border: #2d3a4a;
+      --text: #e8eef4;
+      --muted: #8b9aaf;
+      --accent: #3db8a8;
+      --accent-dim: #2a8f82;
+      --user-bg: #243447;
+      --tool-bg: #1e2a1e;
+      --radius: 12px;
+      --font: "Noto Sans SC", "DM Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(61, 184, 168, 0.18), transparent),
+        var(--bg);
+      color: var(--text);
+    }
+    .layout {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      margin-bottom: 1.25rem;
+    }
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0 0 0.35rem;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      min-height: 420px;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 1rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .msg {
+      max-width: 92%;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      line-height: 1.55;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bg);
+      border: 1px solid var(--border);
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: transparent;
+      border: 1px solid var(--border);
+    }
+    .msg.tools {
+      align-self: stretch;
+      font-size: 0.8rem;
+      background: var(--tool-bg);
+      border-color: #2a4a3a;
+      color: #a8d4b8;
+    }
+    .msg.tools summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #7dcea0;
+    }
+    .msg.error {
+      border-color: #8b4040;
+      background: #2a1a1a;
+      color: #f0b0b0;
+    }
+    .composer {
+      border-top: 1px solid var(--border);
+      padding: 0.75rem 1rem 1rem;
+      display: flex;
+      gap: 0.5rem;
+      align-items: flex-end;
+      background: rgba(0, 0, 0, 0.2);
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      min-height: 44px;
+      max-height: 160px;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(61, 184, 168, 0.25);
+    }
+    button.send {
+      padding: 0.65rem 1.1rem;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(145deg, var(--accent), var(--accent-dim));
+      color: #0a1210;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.send:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .hint {
+      margin-top: 0.75rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 2rem 1rem;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <header>
+      <h1>旅行规划助手</h1>
+      <p>基于 LangChain Agent：天气、景点、交通时间、出行建议。多轮对话会记住上下文（按浏览器会话）。</p>
+    </header>
+    <div class="panel">
+      <div class="messages" id="messages">
+        <div class="empty" id="placeholder">输入你的问题，例如：春节从北京去上海玩 3 天，帮我查天气并推荐景点。</div>
+      </div>
+      <div class="composer">
+        <textarea id="input" rows="2" placeholder="描述你的行程或问题…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <button type="button" class="send" id="send">发送</button>
+      </div>
+    </div>
+    <p class="hint">会话 ID：<code id="tid" style="color: var(--accent);"></code> · 后端需已配置 OPENAI_API_KEY、心知天气与 PostgreSQL（见项目 README）。</p>
+  </div>
+  <script>
+    const API = "/api/chat";
+    const STORAGE_KEY = "travel-agent-thread-id";
+
+    function threadId() {
+      let id = sessionStorage.getItem(STORAGE_KEY);
+      if (!id) {
+        id = "web-" + crypto.randomUUID();
+        sessionStorage.setItem(STORAGE_KEY, id);
+      }
+      return id;
+    }
+
+    document.getElementById("tid").textContent = threadId();
+
+    const messagesEl = document.getElementById("messages");
+    const input = document.getElementById("input");
+    const sendBtn = document.getElementById("send");
+    const placeholder = document.getElementById("placeholder");
+
+    function appendBubble(className, text) {
+      if (placeholder) placeholder.remove();
+      const div = document.createElement("div");
+      div.className = "msg " + className;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    function appendTools(logs) {
+      if (!logs || !logs.length) return;
+      const lines = logs.map((t) => "• " + t.name + ": " + t.content);
+      const wrap = document.createElement("details");
+      wrap.className = "msg tools";
+      wrap.open = true;
+      const sum = document.createElement("summary");
+      sum.textContent = "工具调用（" + logs.length + "）";
+      const pre = document.createElement("pre");
+      pre.style.margin = "0.5rem 0 0";
+      pre.style.whiteSpace = "pre-wrap";
+      pre.style.fontFamily = "inherit";
+      pre.textContent = lines.join("\n");
+      wrap.appendChild(sum);
+      wrap.appendChild(pre);
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function send() {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      appendBubble("user", text);
+      sendBtn.disabled = true;
+
+      try {
+        const res = await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            thread_id: threadId(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const detail = data.detail || res.statusText || "请求失败";
+          appendBubble("error", typeof detail === "string" ? detail : JSON.stringify(detail));
+          return;
+        }
+        appendTools(data.tool_logs);
+        appendBubble("assistant", data.reply || "（无回复）");
+      } catch (e) {
+        appendBubble("error", "网络错误：" + (e && e.message ? e.message : String(e)));
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    sendBtn.addEventListener("click", send);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        send();
+      }
+    });
+  </script>
+</body>
+</html>
